@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Convertidor de Imagen a ASCII y Prompt 3D</title>
+</head>
+<body>
+    <h1>Convertidor de Imagen a ASCII y Generador de Prompt 3D</h1>
+    <input type="file" id="imageInput" accept="image/*">
+    <button id="convertButton" type="button" onclick="convertImage()">Convertir</button>
+    <div id="result" aria-live="polite"></div>
+
+    <script>
+        async function convertImage() {
+            const file = document.getElementById('imageInput').files[0];
+            const resultElement = document.getElementById('result');
+            const convertButton = document.getElementById('convertButton');
+            if (!file) {
+                resultElement.textContent = 'Selecciona una imagen antes de convertir.';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            convertButton.disabled = true;
+            convertButton.textContent = 'Convirtiendo...';
+            resultElement.textContent = 'Procesando imagen; esto puede tardar un momento.';
+
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || `HTTP ${response.status}`);
+                }
+
+                document.getElementById('result').innerHTML = `
+                    <h2>Plano ASCII:</h2>
+                    <pre>${result.ascii_art}</pre>
+                    <h2>Prompt Descriptivo para 3D:</h2>
+                    <textarea rows="15" readonly>${result.prompt_3d}</textarea>
+                `;
+            } catch (error) {
+                console.error(error);
+                const message = error instanceof Error ? error.message : 'Error desconocido';
+                resultElement.textContent =
+                    `Error al convertir la imagen: ${message}`;
+            } finally {
+                convertButton.disabled = false;
+                convertButton.textContent = 'Convertir';
+            }
+        }
+    </script>
+</body>
+</html>
