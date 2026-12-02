@@ -5,20 +5,33 @@
     <title>Convertidor de Imagen a ASCII y Prompt 3D</title>
 </head>
 <body>
-    <h1>Convertidor de Imagen a ASCII y Generador de Prompt 3D</h1>
-    <input type="file" id="imageInput" accept="image/*">
-    <button id="convertButton" type="button" onclick="convertImage()">Convertir</button>
-    <div id="result" aria-live="polite"></div>
+    <!-- Contenedor fijo en la parte superior para los botones -->
+    <div style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; width: 90%;">
+        <input type="file" id="imageInput" accept="image/*">
+        <button id="convertButton" type="button" onclick="convertImage()" disabled>Convertir</button>
+        <button id="startButton" type="button" disabled>Inicio</button>
+        <button id="copyPromptButton" type="button" disabled>Copiar Prompt</button>
+    </div>
+
+    <!-- Resultados (centrado y con margen para evitar superposición) -->
+    <div id="result" aria-live="polite" style="margin-top: 100px; padding: 20px; background-color: #f9f9f9; border-radius: 8px; width: 90%; max-width: 800px; margin-left: auto; margin-right: auto;">
+        <!-- Aquí se mostrarán los resultados -->
+    </div>
 
     <script>
+        // Función principal para convertir la imagen
         async function convertImage() {
             const file = document.getElementById('imageInput').files[0];
             const resultElement = document.getElementById('result');
             const convertButton = document.getElementById('convertButton');
+
             if (!file) {
                 resultElement.textContent = 'Selecciona una imagen antes de convertir.';
                 return;
             }
+
+            // Activar el botón "Convertir" (ya estaba desactivado, pero lo dejamos por claridad)
+            convertButton.disabled = false;
 
             const formData = new FormData();
             formData.append('image', file);
@@ -38,22 +51,76 @@
                     throw new Error(result.error || `HTTP ${response.status}`);
                 }
 
+                // Mostrar resultados
                 document.getElementById('result').innerHTML = `
                     <h2>Plano ASCII:</h2>
                     <pre>${result.ascii_art}</pre>
                     <h2>Prompt Descriptivo para 3D:</h2>
                     <textarea rows="15" readonly>${result.prompt_3d}</textarea>
                 `;
+
+                // ACTIVAR los botones "Inicio" y "Copiar Prompt"
+                const startButton = document.getElementById('startButton');
+                const copyPromptButton = document.getElementById('copyPromptButton');
+
+                startButton.disabled = false;
+                copyPromptButton.disabled = false;
+
+                // DESACTIVAR el botón "Seleccionar archivo" y "Convertir"
+                const imageInput = document.getElementById('imageInput');
+                imageInput.disabled = true;
+                convertButton.disabled = true;  // ✅ ¡Aquí lo desactivamos!
+
             } catch (error) {
                 console.error(error);
-                const message = error instanceof Error ? error.message : 'Error desconocido';
                 resultElement.textContent =
-                    `Error al convertir la imagen: ${message}`;
+                    `Error al convertir la imagen: ${error instanceof Error ? error.message : 'Error desconocido'}`;
             } finally {
-                convertButton.disabled = false;
-                convertButton.textContent = 'Convertir';
+                // ❌ Eliminamos esta línea:
+                // convertButton.disabled = false;
+                // ✅ El botón ya está desactivado en el try, así que no lo reactivamos.
             }
         }
+
+        // Funcionalidad del botón "Copiar Prompt"
+        document.getElementById('copyPromptButton').onclick = function() {
+            const promptText = document.querySelector('textarea').value;
+            navigator.clipboard.writeText(promptText)
+                .then(() => {
+                    alert("¡Prompt copiado al portapapeles!");
+                })
+                .catch(err => {
+                    console.error('Error al copiar: ', err);
+                    alert("No se pudo copiar el prompt. Intenta nuevamente.");
+                });
+        };
+
+        // Funcionalidad del botón "Inicio"
+        document.getElementById('startButton').onclick = function() {
+            // Reiniciar
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('imageInput').disabled = false;
+            document.getElementById('convertButton').disabled = true;  // Desactivamos "Convertir"
+            document.getElementById('startButton').disabled = true;
+            document.getElementById('copyPromptButton').disabled = true;
+
+            alert("¡Reiniciado! Selecciona una nueva imagen.");
+        };
+
+        // ✅ NUEVO: Escuchar el evento de cambio del input
+        const imageInput = document.getElementById('imageInput');
+        imageInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                // Si hay un archivo seleccionado, activamos el botón "Convertir"
+                document.getElementById('convertButton').disabled = false;
+                // Desactivamos el input para evitar múltiples selecciones
+                this.disabled = true;
+            } else {
+                // Si se borra la imagen, reactivamos el input y desactivamos el botón
+                document.getElementById('convertButton').disabled = true;
+                this.disabled = false;
+            }
+        });
     </script>
 </body>
 </html>
