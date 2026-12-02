@@ -1,6 +1,7 @@
 import base64
 import io
 import requests
+import re  # ¡Movido al inicio del archivo!
 from PIL import Image
 from flask import Flask, request, jsonify, send_from_directory
 import os
@@ -101,10 +102,13 @@ def convert_image():
 def generate_prompt_from_ascii(text):
     # Analiza el contenido del texto ASCII para generar un prompt descriptivo.
     
-    # Busca palabras clave como "BAÑO", "SALA", "BODEGA", etc.
+    # Busca palabras clave como "BAÑO", "SALA", etc.
     keywords = [
         "BAÑO", "SALA", "BODEGA", "EXHIBICIÓN", "FOSA", "RAMPA HIDRÁULICA",
-        "CLIENTE", "TECHO", "PARED", "PUERTA", "VENTANA"
+        "CLIENTE", "TECHO", "PARED", "PUERTA", "VENTANA", "DORMITORIO", "COCINA",
+        "COMEDOR", "OFICINA", "ESCALERA", "PASILLO", "TERRAZA", "JARDÍN",
+        "PISCINA", "ESTACIONAMIENTO", "ALMACÉN", "TRABAJO REMOTO", "ÁREA DE SERVICIOS",
+        "VENTILACIÓN", "SISTEMA DE ILUMINACIÓN", "Estructura de hormigón", "Materiales metálicos"
     ]
     
     # Detecta palabras clave
@@ -113,16 +117,39 @@ def generate_prompt_from_ascii(text):
         if keyword.lower() in text.lower():
             detected_keywords.append(keyword)
     
-    # Genera el prompt basado en lo detectado
-    prompt = f"3D model of an architectural plan. "
-    prompt += "The plan includes: "
-    if detected_keywords:
-        prompt += ", ".join(detected_keywords) + ". "
-    else:
-        prompt += "generic rooms with walls, doors, and windows. "
+    # Detecta medidas (ej: 5m, 10cm)
+    measure_pattern = r'(\d+\.?\d*)\s*(m|cm|pulgadas)'
+    measures = re.findall(measure_pattern, text)
+    detected_measures = [f"{val[0]} {val[1].upper()}" for val in measures]
     
-    # Añade detalles generales
-    prompt += "Realistic textures, accurate dimensions, professional architectural style, clean lines, modern materials."
+    # Genera el prompt basado en lo detectado
+    prompt = "3D modelo de un plano arquitectónico detallado. "
+    
+    if detected_keywords:
+        prompt += f"El plano incluye: {', '.join(detected_keywords)}. "
+    else:
+        prompt += "El plano es genérico, con paredes, puertas y ventanas. "
+    
+    # Añade medidas si existen
+    if detected_measures:
+        prompt += f"Dimensiones clave: {', '.join(detected_measures)}. "
+    
+    # Detalles arquitectónicos
+    prompt += "Estilo profesional, realista, con texturas precisas. "
+    prompt += "Materiales como hormigón, acero y vidrio. "
+    prompt += "Líneas limpias, proporciones exactas, iluminación natural. "
+    
+    # Añade detalles específicos según lo detectado
+    if "FOSA" in detected_keywords:
+        prompt += "Incluye fosas sanitarias con dimensiones de 1x6m. "
+    if "RAMPA HIDRÁULICA" in detected_keywords:
+        prompt += "Incluye rampa hidráulica para accesibilidad. "
+    if "ELEVADOR" in detected_keywords or "ELEVADORES" in text.upper():
+        prompt += "Incluye elevadores hidráulicos. "
+    
+    # Detalles generales
+    prompt += "Vista aérea, perspectiva isométrica, escala realista. "
+    prompt += "Ideal para uso profesional en arquitectura y diseño de interiores."
     
     return prompt
 
